@@ -1,6 +1,9 @@
 import os, json, subprocess, shlex, pathlib
 from flask import Flask, render_template, request, jsonify
 import requests
+from flask import jsonify
+import os
+import requests
 
 app = Flask(__name__)
 
@@ -124,7 +127,21 @@ if Tool is not None:
         return CodeAgent(tools=tools, model=model, add_base_tools=False)
 else:
     def _build_agent():
-        return None
+        ollama_base = os.getenv("OLLAMA_URL", "http://20.114.55.12:11434")
+        url = f"{ollama_base}/api/generate"
+        model = os.getenv("OLLAMA_MODEL", "tinyllama")
+
+        class Agent:
+            def run(self, text):
+                r = requests.post(
+                    url,
+                    json={"model": model, "prompt": text, "stream": False},
+                    timeout=120,
+                )
+                r.raise_for_status()
+                return r.json().get("response", "")
+
+        return Agent()
 
 _AGENT = None
 
@@ -144,6 +161,10 @@ def agent_endpoint():
         return jsonify({"reply": str(result)}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+@app.get("/api/health")
+def health():
+    return jsonify(status="ok")
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "5000"))
