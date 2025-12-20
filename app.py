@@ -115,17 +115,7 @@ if Tool is not None:
                 return out.strip() or "(no output)"
             except Exception as e:
                 return f"error: {e}"
-
-    def _build_agent():
-        model_id = os.getenv("SMOL_MODEL_ID", f"ollama_chat/{OLLAMA_MODEL}")
-        base_url = os.getenv("SMOL_BASE_URL", OLLAMA_URL)
-        try:
-            model = LiteLLMModel(model_id=model_id, api_base=base_url, api_key="none")
-        except Exception:
-            model = LiteLLMModel(model_id=model_id)
-        tools = [SafeShellTool()]
-        return CodeAgent(tools=tools, model=model, add_base_tools=False)
-else:
+            
     def _build_agent():
         ollama_base = os.getenv("OLLAMA_URL", "http://20.114.55.12:11434")
         url = f"{ollama_base}/api/generate"
@@ -151,7 +141,7 @@ def agent_endpoint():
     if _AGENT is None:
         _AGENT = _build_agent()
         if _AGENT is None:
-            return jsonify({"error": "smolagents not installed"}), 500
+            return jsonify({"error": "agent not available"}), 500
     data = request.get_json(silent=True) or {}
     text = (data.get("text") or "").strip()
     if not text:
